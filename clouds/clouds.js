@@ -398,7 +398,7 @@ void main(){ o = texture(uTex, uv); }`;
       if (was !== scale) resize();
     }
     const g = state.globals, aspect = canvas.clientWidth / canvas.clientHeight;
-    const spread = 6 * Math.min(1, Math.max(0.36, aspect * 0.75));
+    const spread = 6 * Math.min(1, Math.max(0.55, aspect * 0.8));
     const kPos = fifthsPos(g.key), H0 = HOURS[kPos];
     const k = 1 - Math.exp(-dt / 3.5);
     ['sun', 'top', 'hor', 'amb'].forEach(n => light[n] = lerp3(light[n], H0[n], k));
@@ -436,7 +436,7 @@ void main(){ o = texture(uTex, uv); }`;
       const hgt = Math.min(1, Math.max(0, (midi - 40) / 40));
       const depth = 8 + ((i * 5) % 4) * 0.55;
       S.x = ease(S.x, pan * spread + (i % 2 ? 0.5 : -0.5) * Math.min(1, aspect), dt, tc);
-      S.y = ease(S.y, 0.9 + hgt * 4.4 / Math.max(0.6, Math.min(1, aspect)), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
+      S.y = ease(S.y, 0.9 + hgt * 4.4 * (aspect < 1 ? 1 + 0.9 * (1 - Math.max(0.45, aspect)) / 0.55 : 1), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
       S.z = ease(S.z, depth, dt, 3);
       S.r = ease(S.r, (1.5 + 1.4 * (1 - hgt)) * (0.5 + 0.8 * S.slow) * (1 + 0.12 * pulse), dt, 0.5);
       S.cov = ease(S.cov, 0.62 + 0.5 * S.slow + 0.15 * pulse, dt, 0.4);
