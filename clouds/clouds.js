@@ -77,6 +77,14 @@
       out[i++] = Math.round(Math.max(0, Math.min(1, r)) * 255);
       out[i++] = Math.round(g * 255);
     }
+    // stretch each channel to the full range, so coverage means the same on every device
+    for (let ch = 0; ch < 2; ch++) {
+      const hist = new Uint32Array(256);
+      for (let j = ch; j < out.length; j += 2) hist[out[j]]++;
+      const total = out.length / 2, pick = q => { let a = 0; for (let k = 0; k < 256; k++) { a += hist[k]; if (a >= total * q) return k; } return 255; };
+      const lo = pick(0.02), hi = Math.max(lo + 1, pick(0.995));
+      for (let j = ch; j < out.length; j += 2) out[j] = Math.max(0, Math.min(255, Math.round((out[j] - lo) / (hi - lo) * 255)));
+    }
     return out;
   }
 
@@ -129,17 +137,22 @@ vec3 sky(vec3 rd){
   float h = rd.y;
   vec3 c = mix(uHor, uTop, pow(clamp(h,0.,1.), 0.55));
   float sd = max(dot(rd, uSun), 0.);
-  c += uSunCol * (0.06*pow(sd, 6.) + 0.25*pow(sd, 60.)) * (1.-uMoon);
-  c += uSunCol * smoothstep(0.9993, 0.9997, sd) * mix(6., 2.5, uMoon);
+  c += uSunCol * (0.05*pow(sd, 5.) + 0.22*pow(sd, 90.) + 0.6*pow(sd, 1600.)) * (1.-uMoon*0.7);
+  c += uSunCol * smoothstep(0.99986, 0.99993, sd) * mix(5., 2.2, uMoon);
   if (uNight > 0.01 && h > 0.) {
     vec2 g = vec2(atan(rd.x, rd.z), asin(rd.y))*260.;
     vec2 id = floor(g); float s = hash12(id);
     vec2 f = fract(g) - 0.5 - (vec2(hash12(id+7.), hash12(id+3.))-0.5)*0.6;
     c += uNight * step(0.985, s) * smoothstep(0.12, 0.0, length(f)) * (0.6+0.6*sin(uTime*1.3+s*40.)) * smoothstep(0., 0.15, h);
   }
-  // below the horizon: a dark plain under haze
-  vec3 g = uHor*0.18 + uAmb*0.05;
-  c = mix(c, mix(uHor*0.9, g, smoothstep(0., -0.12, h)), step(h, 0.));
+  // two ridges of low hills, the far one lost in haze
+  float az = atan(rd.x, rd.z);
+  float far = 0.042 + 0.016*sin(az*2.3+1.3) + 0.009*sin(az*5.7+0.4) + 0.004*sin(az*13.1+2.2) + 0.0015*sin(az*41.);
+  float near = 0.018 + 0.013*sin(az*3.1+4.0) + 0.006*sin(az*8.3+2.) + 0.0025*sin(az*23.+1.) + 0.001*sin(az*67.);
+  vec3 farC = mix(uHor*0.82, uAmb*0.55 + uHor*0.25, 0.45);
+  vec3 nearC = uHor*0.16 + uAmb*0.22;
+  c = mix(c, farC, smoothstep(far+0.0015, far-0.0015, h));
+  c = mix(c, mix(nearC, nearC*0.6, smoothstep(0., -0.2, h)), smoothstep(near+0.0015, near-0.0015, h));
   return c;
 }
 
@@ -415,12 +428,12 @@ void main(){ o = texture(uTex, uv); }`;
       const pulse = S.slow > 0.02 ? Math.max(-0.25, Math.min(0.35, (S.fast - S.slow) / (S.slow + 0.1))) : 0;
       // where it sits: left/right as you hear it, low notes low and broad, high notes high and small
       const hgt = Math.min(1, Math.max(0, (midi - 36) / 48));
-      const depth = 7.5 + ((i * 5) % 4) * 1.6;
+      const depth = 7 + ((i * 5) % 4) * 1.25;
       S.x = ease(S.x, pan * spread + (i % 2 ? 0.35 : -0.35), dt, tc);
       S.y = ease(S.y, 0.55 + hgt * 2.9 / Math.max(0.6, Math.min(1, aspect)), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
       S.z = ease(S.z, depth, dt, 3);
-      S.r = ease(S.r, (1.15 + 1.15 * (1 - hgt)) * (0.45 + 0.85 * S.slow) * (1 + 0.12 * pulse), dt, 0.5);
-      S.cov = ease(S.cov, 0.55 + 0.6 * S.slow + 0.15 * pulse, dt, 0.4);
+      S.r = ease(S.r, (1.5 + 1.4 * (1 - hgt)) * (0.5 + 0.8 * S.slow) * (1 + 0.12 * pulse), dt, 0.5);
+      S.cov = ease(S.cov, 0.62 + 0.5 * S.slow + 0.15 * pulse, dt, 0.4);
       // tint from its interval above the key; in equal temperament the out-of-tune intervals churn and pale
       const rel = (((midi - D.pc(g.key)) % 12) + 12) % 12;
       const dev = g.intonation === 'equal' ? Math.abs(1200 * Math.log2(D.JI[rel]) - 100 * rel) : 0;
@@ -446,7 +459,8 @@ void main(){ o = texture(uTex, uv); }`;
     gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uTime, now / 1000); gl.uniform1f(u.uFrame, frame % 1000);
     gl.uniform1f(u.uBlend, fresh ? 1 : 0.22); gl.uniform1f(u.uSteps, scale < 0.45 ? 28 : 40);
     gl.uniform3fv(u.uCam, camPos); gl.uniform3fv(u.uFwd, fwd); gl.uniform3fv(u.uRight, right); gl.uniform3fv(u.uUp, up); gl.uniform1f(u.uFocal, focal);
-    gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uSunCol, light.sun); gl.uniform3fv(u.uTop, light.top); gl.uniform3fv(u.uHor, light.hor); gl.uniform3fv(u.uAmb, light.amb);
+    gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uSunCol, light.sun); const lin = a => a.map(x => Math.pow(x, 2.2));
+    gl.uniform3fv(u.uTop, lin(light.top)); gl.uniform3fv(u.uHor, lin(light.hor)); gl.uniform3fv(u.uAmb, lin(light.amb));
     gl.uniform1f(u.uNight, light.night); gl.uniform1f(u.uMoon, light.moon); gl.uniform1f(u.uHaze, haze);
     gl.uniform1i(u.uN, MAX);
     const C = new Float32Array(MAX * 4), PP = new Float32Array(MAX * 4), TT = new Float32Array(MAX * 3);
