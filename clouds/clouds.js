@@ -115,12 +115,12 @@ float den(vec3 p, bool fine, out vec3 tint, out float qy){
     vec4 P = uP[i];
     float shape = smoothstep(1.0, 0.2, r) * smoothstep(-0.62, -0.28, q.y);
     vec3 seed = vec3(float(i)*0.371, float(i)*0.137, float(i)*0.613);
-    vec3 w = p*0.19 + seed + vec3(uTime*0.006, 0., P.z*0.05);
+    vec3 w = p*0.145 + seed + vec3(uTime*0.006, 0., P.z*0.05);
     float n = texture(uNoise, w).r;
     float d = remap(n, 1.0 - shape*P.x, 1.0, 0., 1.);
     if (d <= 0.) continue;
     if (fine) {
-      float g = texture(uNoise, w*2.7 + vec3(0., P.z*0.09, uTime*0.01)).g;
+      float g = texture(uNoise, w*3.4 + vec3(0., P.z*0.09, uTime*0.01)).g;
       d = remap(d, (1.-g)*(0.12+0.5*P.y), 1., 0., 1.);
     }
     d *= (0.9 + P.w) * (0.5 + 0.5*smoothstep(-0.6, 0.2, q.y));
@@ -150,7 +150,7 @@ vec3 sky(vec3 rd){
   float far = 0.042 + 0.016*sin(az*2.3+1.3) + 0.009*sin(az*5.7+0.4) + 0.004*sin(az*13.1+2.2) + 0.0015*sin(az*41.);
   float near = 0.018 + 0.013*sin(az*3.1+4.0) + 0.006*sin(az*8.3+2.) + 0.0025*sin(az*23.+1.) + 0.001*sin(az*67.);
   vec3 farC = mix(uHor*0.82, uAmb*0.55 + uHor*0.25, 0.45);
-  vec3 nearC = uHor*0.16 + uAmb*0.22;
+  vec3 nearC = uHor*0.12 + uAmb*0.16;
   c = mix(c, farC, smoothstep(far+0.0015, far-0.0015, h));
   c = mix(c, mix(nearC, nearC*0.6, smoothstep(0., -0.2, h)), smoothstep(near+0.0015, near-0.0015, h));
   return c;
@@ -450,7 +450,7 @@ void main(){ o = texture(uTex, uv); }`;
     // camera: a slow breath of sway
     cam.t += dt;
     const camPos = [Math.sin(cam.t * 0.05) * 0.25, 0.15 + Math.sin(cam.t * 0.037) * 0.05, 0];
-    const look = [0, 2.3, 9];
+    const look = [0, 3.0, 9];
     let fwd = look.map((x, i) => x - camPos[i]); const fl = Math.hypot(...fwd); fwd = fwd.map(x => x / fl);
     let right = [fwd[2], 0, -fwd[0]]; const rl = Math.hypot(...right); right = right.map(x => x / rl);
     const up = [fwd[1] * right[2] - fwd[2] * right[1], fwd[2] * right[0] - fwd[0] * right[2], fwd[0] * right[1] - fwd[1] * right[0]];
