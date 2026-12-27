@@ -103,8 +103,8 @@ uniform int uN; uniform vec4 uC[${MAX}]; uniform vec4 uP[${MAX}]; uniform vec3 u
 
 float remap(float v, float a, float b, float c, float d){ return c + (clamp(v,a,b)-a)/(b-a)*(d-c); }
 
-float den(vec3 p, bool fine, out vec3 tint){
-  float tot = 0.; tint = vec3(0.);
+float den(vec3 p, bool fine, out vec3 tint, out float qy){
+  float tot = 0.; tint = vec3(0.); qy = 0.;
   for (int i=0;i<${MAX};i++){
     if (i>=uN) break;
     vec4 C = uC[i]; if (C.w < 0.02) continue;
@@ -124,9 +124,9 @@ float den(vec3 p, bool fine, out vec3 tint){
       d = remap(d, (1.-g)*(0.12+0.5*P.y), 1., 0., 1.);
     }
     d *= (0.9 + P.w) * (0.5 + 0.5*smoothstep(-0.6, 0.2, q.y));
-    if (d > 0.) { tot += d; tint += uT[i]*d; }
+    if (d > 0.) { tot += d; tint += uT[i]*d; qy += q.y*d; }
   }
-  if (tot > 0.) tint /= tot;
+  if (tot > 0.) { tint /= tot; qy /= tot; }
   return tot;
 }
 
@@ -184,15 +184,13 @@ void main(){
     for (int s=0; s<64; s++){
       if (float(s) >= n || T < 0.02) break;
       vec3 p = uCam + rd*t;
-      vec3 tint; float d = den(p, true, tint);
+      vec3 tint; float qy; float d = den(p, true, tint, qy);
       if (d > 0.003) {
-        float ld = 0.; vec3 lt;
-        float ls = 0.32;
-        for (int k=1;k<=4;k++){ ld += den(p + uSun*ls*float(k)*float(k)*0.6, false, lt); }
-        ld *= ls*0.9;
-        float beer = exp(-ld*2.4), powder = 1. - exp(-d*4.);
+        float ld = 0., lp = 0.; vec3 lt;
+        for (int k=0;k<4;k++){ float sl = 0.22*pow(1.9, float(k)); lp += sl; float lq; ld += den(p + uSun*(lp - sl*0.5), false, lt, lq)*sl; }
+        float beer = exp(-ld*3.2) + 0.22*exp(-ld*0.7), powder = 1. - exp(-d*5.);
         float ext = d*3.2;
-        vec3 amb = mix(uAmb*0.75, uAmb*1.25 + uTop*0.2, clamp((p.y-0.2)/3.,0.,1.));
+        vec3 amb = mix(uAmb*0.45, uAmb*1.2 + uTop*0.25, smoothstep(-0.55, 0.6, qy));
         vec3 L = sunL*(beer*phase*14.*mix(1., powder*1.6, 0.6))*sunUp + amb;
         L *= mix(vec3(1.), tint, 0.85);
         float a = 1. - exp(-ext*dt);
@@ -209,7 +207,7 @@ void main(){
   c = c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14);
   c = pow(clamp(c,0.,1.), vec3(1./2.2));
   vec3 prev = texture(uPrev, uv).rgb;
-  o = vec4(mix(prev, c, uBlend), 1.);
+  o = vec4(mix(prev, c, uBlend) + (hash12(px + fract(uFrame*0.37)*57.) - 0.5)/255., 1.);
 }`;
 
   const BLIT = `#version 300 es
@@ -427,10 +425,10 @@ void main(){ o = texture(uTex, uv); }`;
       S.bright = ease(S.bright, bright, dt, 1.2);
       const pulse = S.slow > 0.02 ? Math.max(-0.25, Math.min(0.35, (S.fast - S.slow) / (S.slow + 0.1))) : 0;
       // where it sits: left/right as you hear it, low notes low and broad, high notes high and small
-      const hgt = Math.min(1, Math.max(0, (midi - 36) / 48));
+      const hgt = Math.min(1, Math.max(0, (midi - 40) / 40));
       const depth = 7 + ((i * 5) % 4) * 1.25;
       S.x = ease(S.x, pan * spread + (i % 2 ? 0.35 : -0.35), dt, tc);
-      S.y = ease(S.y, 0.55 + hgt * 2.9 / Math.max(0.6, Math.min(1, aspect)), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
+      S.y = ease(S.y, 1.0 + hgt * 3.4 / Math.max(0.6, Math.min(1, aspect)), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
       S.z = ease(S.z, depth, dt, 3);
       S.r = ease(S.r, (1.5 + 1.4 * (1 - hgt)) * (0.5 + 0.8 * S.slow) * (1 + 0.12 * pulse), dt, 0.5);
       S.cov = ease(S.cov, 0.62 + 0.5 * S.slow + 0.15 * pulse, dt, 0.4);
@@ -446,7 +444,7 @@ void main(){ o = texture(uTex, uv); }`;
     // camera: a slow breath of sway
     cam.t += dt;
     const camPos = [Math.sin(cam.t * 0.05) * 0.25, 0.15 + Math.sin(cam.t * 0.037) * 0.05, 0];
-    const look = [0, 1.3, 9];
+    const look = [0, 2.3, 9];
     let fwd = look.map((x, i) => x - camPos[i]); const fl = Math.hypot(...fwd); fwd = fwd.map(x => x / fl);
     let right = [fwd[2], 0, -fwd[0]]; const rl = Math.hypot(...right); right = right.map(x => x / rl);
     const up = [fwd[1] * right[2] - fwd[2] * right[1], fwd[2] * right[0] - fwd[0] * right[2], fwd[0] * right[1] - fwd[1] * right[0]];
