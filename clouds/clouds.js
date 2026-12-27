@@ -390,7 +390,7 @@ void main(){ o = texture(uTex, uv); }`;
       if (was !== scale) resize();
     }
     const g = state.globals, aspect = canvas.clientWidth / canvas.clientHeight;
-    const spread = 3.6 * Math.min(1, Math.max(0.42, aspect * 0.9));
+    const spread = 6 * Math.min(1, Math.max(0.36, aspect * 0.75));
     const kPos = fifthsPos(g.key), H0 = HOURS[kPos];
     const k = 1 - Math.exp(-dt / 3.5);
     ['sun', 'top', 'hor', 'amb'].forEach(n => light[n] = lerp3(light[n], H0[n], k));
@@ -427,7 +427,7 @@ void main(){ o = texture(uTex, uv); }`;
       // where it sits: left/right as you hear it, low notes low and broad, high notes high and small
       const hgt = Math.min(1, Math.max(0, (midi - 40) / 40));
       const depth = 7 + ((i * 5) % 4) * 1.25;
-      S.x = ease(S.x, pan * spread + (i % 2 ? 0.35 : -0.35), dt, tc);
+      S.x = ease(S.x, pan * spread + (i % 2 ? 0.5 : -0.5) * Math.min(1, aspect), dt, tc);
       S.y = ease(S.y, 1.0 + hgt * 3.4 / Math.max(0.6, Math.min(1, aspect)), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
       S.z = ease(S.z, depth, dt, 3);
       S.r = ease(S.r, (1.5 + 1.4 * (1 - hgt)) * (0.5 + 0.8 * S.slow) * (1 + 0.12 * pulse), dt, 0.5);
@@ -483,7 +483,7 @@ void main(){ o = texture(uTex, uv); }`;
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
     slots.forEach((S, i) => {
       const el = labelEls[i];
-      const p = [S.x - camPos[0], S.y - S.r * 0.55 - camPos[1], S.z - camPos[2]];
+      const p = [S.x - camPos[0], S.y - S.r * 0.4 - camPos[1], S.z - camPos[2]];
       const z = p[0] * fwd[0] + p[1] * fwd[1] + p[2] * fwd[2];
       const visible = names && S.r > 0.35 && S.on && z > 0.5 && i < n;
       el.style.opacity = visible ? Math.min(0.75, (S.r - 0.35) * 1.5) : 0;
@@ -498,5 +498,5 @@ void main(){ o = texture(uTex, uv); }`;
   }
   requestAnimationFrame(step);
   document.addEventListener('visibilitychange', () => { last = performance.now(); fresh = true; });
-  window.__clouds = { state: () => state, slots, engine, setKey(k) { state.globals.key = k; refreshControls(); } };
+  window.__clouds = { fps: () => [Math.round(1000 / avg), scale, W, H], state: () => state, slots, engine, setKey(k) { state.globals.key = k; refreshControls(); } };
 })();
