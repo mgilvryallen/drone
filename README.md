@@ -12,6 +12,7 @@ A shruti-box style drone. Pick a key, mix in whichever voices you want, and play
 - **Fine tune** up or down by single cents (±50). The slider catches on A = 432, 435, 440, 442, 443 and 444.
 - **The low voices** (low root and low 4th) have their own rounder sound: a run of soft overtones on top, no rasp, mostly kept clear of the reeds' buzz, and a slow drift in tuning so they breathe.
 - **Tone** runs from dark to bright (and airier). **Breath** runs from still to shimmering: the reeds beat against each other more.
+- **Drone clouds** (`/drone/clouds/`): a drone built from fiddle tunings (cross A, calico, dead man's and more), where each voice is a cloud. Louder voices swell, brighter tones get crisper edges, beating makes a cloud churn, each note's interval above the key tints it, and the key sets the hour of light, round the circle of fifths from noon (C) through evening (A) and moonlight (F#) to dawn.
 - The space bar plays and pauses on a keyboard. Open it with a key already set: `mgilvryallen.github.io/drone/#key=A` (Tunes uses this).
 
 ## Put it on your phone

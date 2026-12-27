@@ -1,7 +1,7 @@
 {
   "name": "Drone",
   "short_name": "Drone",
-  "description": "A shruti-box style drone generator, tuned to just intonation. Pick a key, blend in the voices you want, add a little chaos. Presets for modal fiddle tunes, deep sleep and more.",
+  "description": "A shruti-box style drone generator, tuned to just intonation. Pick a key, blend in the voices you want, add a little chaos. Presets for modal fiddle tunes, deep sleep and more. Drone clouds, at /clouds, plays a fiddle-tuning drone and draws each voice as a living cloud.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
