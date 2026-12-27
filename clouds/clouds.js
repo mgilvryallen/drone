@@ -203,9 +203,11 @@ void main(){
       t += dt;
     }
   }
-  vec3 c = bg*T + col;
+  vec3 c = (bg*T + col)*0.92;
   c = c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14);
   c = pow(clamp(c,0.,1.), vec3(1./2.2));
+  float lum = dot(c, vec3(0.2126,0.7152,0.0722));
+  c = clamp(mix(vec3(lum), c, 1.18), 0., 1.);
   vec3 prev = texture(uPrev, uv).rgb;
   o = vec4(mix(prev, c, uBlend) + (hash12(px + fract(uFrame*0.37)*57.) - 0.5)/255., 1.);
 }`;
