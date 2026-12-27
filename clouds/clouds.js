@@ -326,7 +326,7 @@ void main(){ o = texture(uTex, uv); }`;
   // two frames, blended over time so the low sample count settles into smooth cloud
   let fb = [], W = 0, H = 0, scale = 0.5, cur = 0, fresh = true;
   // half-float frames where the device can draw into them, so the blended sky has no bands
-  const half = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+  let half = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
   function target(w, h) {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     if (half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
@@ -335,6 +335,9 @@ void main(){ o = texture(uTex, uv); }`;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (half && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      half = false; gl.deleteTexture(t); gl.deleteFramebuffer(f); return target(w, h);
+    }
     return { t, f };
   }
   function resize() {
