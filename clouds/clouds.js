@@ -436,7 +436,7 @@ void main(){ o = texture(uTex, uv); }`;
     const look = [0, 1.3, 9];
     let fwd = look.map((x, i) => x - camPos[i]); const fl = Math.hypot(...fwd); fwd = fwd.map(x => x / fl);
     let right = [fwd[2], 0, -fwd[0]]; const rl = Math.hypot(...right); right = right.map(x => x / rl);
-    const up = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
+    const up = [fwd[1] * right[2] - fwd[2] * right[1], fwd[2] * right[0] - fwd[0] * right[2], fwd[0] * right[1] - fwd[1] * right[0]];
     const focal = aspect < 1 ? 1.25 * aspect + 0.45 : 1.7;
     const el = light.el * Math.PI / 180, az = light.az * Math.PI / 180;
     const sun = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
