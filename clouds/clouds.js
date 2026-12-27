@@ -110,7 +110,7 @@ float den(vec3 p, bool fine, out vec3 tint, out float qy){
     vec4 C = uC[i]; if (C.w < 0.02) continue;
     vec3 q = (p - C.xyz)/C.w;
     q.y *= 1.45;
-    float r = length(q*vec3(0.72,1.0,0.85));
+    float r = length(q*vec3(0.84,1.0,0.9));
     if (r > 1.0) continue;
     vec4 P = uP[i];
     float shape = smoothstep(1.0, 0.2, r) * smoothstep(-0.62, -0.28, q.y);
@@ -325,9 +325,12 @@ void main(){ o = texture(uTex, uv); }`;
 
   // two frames, blended over time so the low sample count settles into smooth cloud
   let fb = [], W = 0, H = 0, scale = 0.5, cur = 0, fresh = true;
+  // half-float frames where the device can draw into them, so the blended sky has no bands
+  const half = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
   function target(w, h) {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    if (half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
@@ -426,9 +429,9 @@ void main(){ o = texture(uTex, uv); }`;
       const pulse = S.slow > 0.02 ? Math.max(-0.25, Math.min(0.35, (S.fast - S.slow) / (S.slow + 0.1))) : 0;
       // where it sits: left/right as you hear it, low notes low and broad, high notes high and small
       const hgt = Math.min(1, Math.max(0, (midi - 40) / 40));
-      const depth = 7 + ((i * 5) % 4) * 1.25;
+      const depth = 8 + ((i * 5) % 4) * 0.55;
       S.x = ease(S.x, pan * spread + (i % 2 ? 0.5 : -0.5) * Math.min(1, aspect), dt, tc);
-      S.y = ease(S.y, 1.0 + hgt * 3.4 / Math.max(0.6, Math.min(1, aspect)), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
+      S.y = ease(S.y, 0.9 + hgt * 4.4 / Math.max(0.6, Math.min(1, aspect)), dt, tg && tg.midi !== v.midi ? 1.2 : 2);
       S.z = ease(S.z, depth, dt, 3);
       S.r = ease(S.r, (1.5 + 1.4 * (1 - hgt)) * (0.5 + 0.8 * S.slow) * (1 + 0.12 * pulse), dt, 0.5);
       S.cov = ease(S.cov, 0.62 + 0.5 * S.slow + 0.15 * pulse, dt, 0.4);
